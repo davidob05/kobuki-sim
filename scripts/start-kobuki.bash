@@ -7,4 +7,4 @@ fi
 
 # Start docker container with folder mounted to /root/code
 # You can mount to any folder in /root/* but please note that /root/ugrdv_kobuki is reserved
-sudo docker run -it -v $(pwd)/../:/root/code --gpus all --privileged ugrdv-kobuki:latest bash /root/code/scripts/start-software.bash
+sudo docker run -it -v $(pwd)/../:/root/code --gpus all --privileged ugrdv-kobuki:latest /bin/bash -i /root/code/scripts/start-software.bash

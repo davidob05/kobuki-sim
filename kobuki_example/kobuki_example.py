@@ -18,7 +18,7 @@ from ugrdv_kobuki_msgs.msg import DriveCommand
 from ugrdv_kobuki_msgs.srv import EnableDrive
 from sensor_msgs.msg import Image
 
-ANGULAR_VELOCITY_MULTIPLIER = 0.00001
+ANGULAR_VELOCITY_MULTIPLIER = 0.001
 CONSTANT_LINEAR_VELOCITY = 0.0
 
 # Variables for controling how strict we are with YOLO detections
@@ -77,7 +77,7 @@ class YOLOv4:
                 classes.append(np.argmax(box[5:]))
                 confidences.append(np.max(box[5:]))
                 bounding_boxes.append(np.array([x, y, width, height]))
-        
+
             bounding_boxes: np.array = np.array(bounding_boxes)
             classes: np.array = np.array(classes)
             confidences: np.array = np.array(confidences)
@@ -118,6 +118,10 @@ class ExampleKobukiNode(Node):
         request.enable = True
 
         future = client.call_async(request)
+        rclpy.spin_until_future_complete(self, future)
+        if future.result() is None:
+            self.get_logger().warn('Drive-train service call failed')
+
 
     def camera_frame_callback(self, msg: Image) -> None:
         # Convert from a ROS message to an OpenCV object
@@ -144,10 +148,10 @@ class ExampleKobukiNode(Node):
 
 
 def main(args=None):
-    #rclpy.init(args=args)
-    #kobuki_example_node = ExampleKobukiNode()
-    #rclpy.spin(kobuki_example_node)
-    #rclpy.shutdown()
+    rclpy.init(args=args)
+    kobuki_example_node = ExampleKobukiNode()
+    rclpy.spin(kobuki_example_node)
+    rclpy.shutdown()
     while True:
         print("here")
 

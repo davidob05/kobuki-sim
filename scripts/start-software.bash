@@ -19,3 +19,4 @@ fi
 
 # Launch the software
 ros2 launch kobuki_example kobuki_example.launch.py
+# ros2 run kobuki_example kobuki_example
