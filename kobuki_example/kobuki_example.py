@@ -18,7 +18,7 @@ from ugrdv_kobuki_msgs.msg import DriveCommand
 from sensor_msgs.msg import Image
 
 ANGULAR_VELOCITY_MULTIPLIER = 0.00001
-CONSTANT_LINEAR_VELOCITY = 0.2
+CONSTANT_LINEAR_VELOCITY = 0.0
 
 # Variables for controling how strict we are with YOLO detections
 YOLO_CONF_THESHOLD = 0.5
