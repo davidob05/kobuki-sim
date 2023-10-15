@@ -15,6 +15,7 @@ import numpy as np
 from cv_bridge import CvBridge
 
 from ugrdv_kobuki_msgs.msg import DriveCommand
+from ugrdv_kobuki_msgs.srv import EnableDrive
 from sensor_msgs.msg import Image
 
 ANGULAR_VELOCITY_MULTIPLIER = 0.00001
@@ -30,15 +31,13 @@ class YOLOv4:
     The class for inferencing a YOLOv4 model
     """
     def __init__(self):
-        # TODO: This needs to be tested when using default python-opencv, some errors may be fixed by only installing a specific version of OpenCV (we use OpenCV 4.5.0)
-        # TODO: share directory for all neural nets
-        self.yolo_net = cv2.dnn.readNet("/home/aidan/ugrdv/ros2_ws/yolov4-tiny-ugrdv-416_best.weights", "/home/aidan/ugrdv/ros2_ws/yolov4-tiny-ugrdv-416.cfg")
+        self.yolo_net = cv2.dnn.readNet("/root/code/yolov4-tiny-ugrdv-416_best.weights", "/root/code/yolov4-tiny-ugrdv-416.cfg")
         self.yolo_net.setPreferableBackend(cv2.dnn.DNN_BACKEND_CUDA)
         self.yolo_net.setPreferableTarget(cv2.dnn.DNN_TARGET_CUDA)
 
         # Dry-run to initalise network
         self.predict([np.zeros((416, 416, 3), dtype=np.uint8)])
-    
+
     def predict(self, frames):
         """
         Inferences the YOLO network on batched image(s), note both the images MUST have the same dimensions
@@ -101,8 +100,7 @@ class YOLOv4:
 class ExampleKobukiNode(Node):
     def __init__(self):
         super().__init__('kobuki_example_node')
-        
-        # Publishers and Subscribers
+
         self.camera_subscription = self.create_subscription(Image, '/zed2/zed_node/left/image_rect_color', self.camera_frame_callback, 1)
         self.drive_command_publisher = self.create_publisher(DriveCommand, '/ugrdv_kobuki/drive_command', 1)
 
@@ -111,6 +109,15 @@ class ExampleKobukiNode(Node):
 
         # Initialise YOLO and perform a dry run to prep the network
         self.yolo_model = YOLOv4()
+
+        # Enable the drivetrain
+        client = self.create_client(EnableDrive, "ugrdv_kobuki/enable_drive")
+        while not client.wait_for_service(timeout_sec=1.0):
+            self.get_logger().warn('Cannot find drive-train service, waiting')
+        request = EnableDrive.Request()
+        request.enable = True
+
+        future = client.call_async(request)
 
     def camera_frame_callback(self, msg: Image) -> None:
         # Convert from a ROS message to an OpenCV object
@@ -137,11 +144,12 @@ class ExampleKobukiNode(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
-    kobuki_example_node = ExampleKobukiNode()
-    rclpy.spin(kobuki_example_node)
-    rclpy.shutdown()
-
+    #rclpy.init(args=args)
+    #kobuki_example_node = ExampleKobukiNode()
+    #rclpy.spin(kobuki_example_node)
+    #rclpy.shutdown()
+    while True:
+        print("here")
 
 if __name__ == '__main__':
     main()
