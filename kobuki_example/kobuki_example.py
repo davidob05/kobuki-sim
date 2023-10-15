@@ -39,7 +39,7 @@ class YOLOv4:
         # Dry-run to initalise network
         self.predict([np.zeros((416, 416, 3), dtype=np.uint8)])
     
-    def predict(self, frames: list[np.array]) -> list[np.array]:
+    def predict(self, frames):
         """
         Inferences the YOLO network on batched image(s), note both the images MUST have the same dimensions
 
