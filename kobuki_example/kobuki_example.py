@@ -17,6 +17,7 @@ You can still use type hints such as the following:
 # ROS2 includes
 import rclpy
 from rclpy.node import Node
+from ament_index_python.packages import get_package_share_directory
 
 # Various OpenCV and numpy imports required to process images
 import cv2
@@ -27,6 +28,9 @@ from cv_bridge import CvBridge
 from ugrdv_kobuki_msgs.msg import DriveCommand
 from ugrdv_kobuki_msgs.srv import EnableDrive
 from sensor_msgs.msg import Image
+
+# General imports
+import os
 
 # Constants for how fast the Kobuki should rotate and move laterally
 ANGULAR_VELOCITY_MULTIPLIER = 0.001
@@ -43,7 +47,9 @@ class YOLOv4:
     Feel free to use it, or use something else if you would prefer :) 
     """
     def __init__(self):
-        self.yolo_net = cv2.dnn.readNet("/root/code/yolov4-tiny-ugrdv-416_best.weights", "/root/code/yolov4-tiny-ugrdv-416.cfg")
+        # This is a little bit counter-intuitive, this allows us to dynamically load the models instead of hardcoding paths
+        models_dir = os.path.join(get_package_share_directory('kobuki_example'), 'models')
+        self.yolo_net = cv2.dnn.readNet(os.path.join(models_dir, "yolov4-tiny-ugrdv-416_best.weights"), os.path.join(models_dir, "yolov4-tiny-ugrdv-416.cfg"))
         self.yolo_net.setPreferableBackend(cv2.dnn.DNN_BACKEND_CUDA)
         self.yolo_net.setPreferableTarget(cv2.dnn.DNN_TARGET_CUDA)
 
