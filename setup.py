@@ -2,7 +2,7 @@ from setuptools import find_packages, setup
 import os
 from glob import glob
 
-package_name = 'kobuki_example'
+package_name = 'kobuki_team_b_code'
 
 setup(
     name=package_name,
@@ -24,7 +24,7 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'kobuki_example = kobuki_example.kobuki_example:main'
+            'kobuki_team_b_code = kobuki_team_b_code.kobuki_team_b_code:main'
         ],
     },
 )
