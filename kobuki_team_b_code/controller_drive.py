@@ -1,0 +1,1 @@
+#this should decide if we should go forward, how far, how fast, adjust for speed/turning etc. we then pass this info to kobuki node

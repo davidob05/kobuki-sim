@@ -1,0 +1,2 @@
+# After controller decides what we should do, this node should make the kobuki do it.(Only one node should actually control the kobuki hence the existance of this.). 
+# After this is ran we should run a check with lap_counter.
