@@ -15,9 +15,9 @@ def generate_launch_description():
     return launch.LaunchDescription([
         zed_wrapper_launch,
         launch_ros.actions.Node(
-            package='kobuki_example',
-            executable='kobuki_example',
-            name='kobuki_example'),
+            package='kobuki_team_b_code',
+            executable='kobuki_team_b_code',
+            name='kobuki_team_b_code'),
         launch_ros.actions.Node(
             package='ugrdv_kobuki_ros',
             executable='ugrdv_kobuki_ros',
