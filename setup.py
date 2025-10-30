@@ -30,7 +30,7 @@ setup(
             'kobuki_node = kobuki_team_b_code.kobuki_node:main'
             'lane_builder = kobuki_team_b_code.lane_builder:main'
             'lap_counter = kobuki_team_b_code.lap_counter:main'
-            'yolo_processiong = kobuki_team_b_code.yolo_processing:main'
+            'yolo_processing = kobuki_team_b_code.yolo_processing:main'
         ],
     },
 )
