@@ -18,3 +18,9 @@ The launch file brings up Gazebo with the Kobuki URDF, spawns the robot, and rep
 - `bag_rate`: slow down or speed up playback (e.g. `bag_rate:=0.5` for half-speed debugging).
 - `world`: choose a different Gazebo world file.
 - `use_sim_time`: set to `false` if you want to keep system time.
+
+## Rosbag Location
+- Last week, Aaron gave us all a sample rosbag, there is a link to access it on the UGRDV Whatsapp groupchat. 
+- Follow the instructions of the message and place the rosbag in the correct location outlined above.
+- We can hopefully make new rosbags if we get some sort of working code, with different track layouts.
+
