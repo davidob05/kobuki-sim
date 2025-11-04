@@ -23,6 +23,12 @@ def generate_launch_description():
         description="Folder containing the rosbag2 dataset to play back.",
     )
 
+    bag_rate_arg = DeclareLaunchArgument(
+        "bag_rate",
+        default_value="1.0",
+        description="Playback speed multiplier for rosbag2.",
+    )
+
     world_arg = DeclareLaunchArgument(
         "world",
         default_value=PathJoinSubstitution(
@@ -45,6 +51,8 @@ def generate_launch_description():
             LaunchConfiguration("bag_path"),
             "--clock",
             "--loop",
+            "--rate",
+            LaunchConfiguration("bag_rate"),
         ],
         output="screen",
     )
@@ -62,13 +70,13 @@ def generate_launch_description():
         [FindPackageShare("kobuki_description"), "robots", "kobuki_standalone.urdf.xacro"]
     )
 
-    robot_description = Command(
-        [
-            "xacro ",
-            kobuki_xacro,
-            " publish_odom_tf:=false publish_wheel_tf:=true use_laser:=false",
-        ]
-    )
+    robot_description = Command([
+        "xacro",
+        kobuki_xacro,
+        "publish_odom_tf:=false",
+        "publish_wheel_tf:=true",
+        "use_laser:=false",
+    ])
 
     state_publisher = Node(
         package="robot_state_publisher",
@@ -98,6 +106,7 @@ def generate_launch_description():
             bag_path_arg,
             world_arg,
             use_sim_time_arg,
+            bag_rate_arg,
             gazebo_launch,
             state_publisher,
             spawn_entity,
