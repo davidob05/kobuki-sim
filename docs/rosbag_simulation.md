@@ -6,7 +6,7 @@ Build the workspace with `colcon build` and source `install/setup.bash`, then la
 ros2 launch kobuki_team_b_code sim_playback.launch.py
 ```
 
-The launch file now starts Gazebo with the Kobuki URDF, spawns the robot, and replays the bundled ZED2 rosbag with `/clock` enabled so your nodes can use simulation time.
+The launch file now starts Gazebo with the Kobuki URDF, spawns the robot, and continuously replays the bundled ZED2 rosbag with `/clock` enabled so your nodes can use simulation time. Playback loops automatically, so you can iterate on perception and control without relaunching Gazebo.
 
 ## Rosbag placement
 - Drop your rosbag2 dataset in `rosbag_dataset/<bag_name>/`.

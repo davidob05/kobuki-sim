@@ -44,6 +44,7 @@ def generate_launch_description():
             "play",
             LaunchConfiguration("bag_path"),
             "--clock",
+            "--loop",
         ],
         output="screen",
     )
