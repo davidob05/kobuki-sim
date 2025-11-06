@@ -101,6 +101,13 @@ def generate_launch_description():
         output="screen",
     )
 
+    drive_bridge = Node(
+        package="kobuki_team_b_code",
+        executable="drive_bridge",
+        name="drive_bridge",
+        parameters=[{"output_topics": ["cmd_vel", "mobile_base/commands/velocity"]}],
+    )
+
     return LaunchDescription(
         [
             bag_path_arg,
@@ -110,6 +117,7 @@ def generate_launch_description():
             gazebo_launch,
             state_publisher,
             spawn_entity,
+            drive_bridge,
             bag_play,
         ]
     )
