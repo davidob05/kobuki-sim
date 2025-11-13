@@ -5,3 +5,4 @@ log
 *.weights
 *.db3
 rosbag_dataset/kobuki_dataset/metadata.yaml
+*.world

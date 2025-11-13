@@ -7,6 +7,7 @@ from launch.actions import (
     ExecuteProcess,
     IncludeLaunchDescription,
 )
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command
 from launch_ros.actions import Node
@@ -16,6 +17,12 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     package_share = get_package_share_directory("kobuki_team_b_code")
     default_bag = os.path.join(package_share, "rosbag_dataset", "kobuki_dataset")
+
+    play_bag_arg = DeclareLaunchArgument(
+        "play_bag",
+        default_value="false",
+        description="If true, play back the rosbag dataset alongside Gazebo.",
+    )
 
     bag_path_arg = DeclareLaunchArgument(
         "bag_path",
@@ -55,6 +62,7 @@ def generate_launch_description():
             LaunchConfiguration("bag_rate"),
         ],
         output="screen",
+        condition=IfCondition(LaunchConfiguration("play_bag")),
     )
 
     gazebo_launch = IncludeLaunchDescription(
@@ -71,10 +79,16 @@ def generate_launch_description():
     )
 
     robot_description = Command([
-        "xacro",
+        "python3",
+        "-m",
+        "kobuki_team_b_code.robot_description_builder",
+        "--xacro-path",
         kobuki_xacro,
+        "--xacro-arg",
         "publish_odom_tf:=false",
+        "--xacro-arg",
         "publish_wheel_tf:=true",
+        "--xacro-arg",
         "use_laser:=false",
     ])
 
@@ -110,6 +124,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            play_bag_arg,
             bag_path_arg,
             world_arg,
             use_sim_time_arg,
