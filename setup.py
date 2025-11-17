@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
 	(os.path.join('share', package_name, 'launch'), glob(os.path.join('launch', '*launch.[pxy][yma]*'))),
 	(os.path.join('share', package_name, 'models'), glob(os.path.join('models', '*'))),
+	(os.path.join('share', package_name, 'robots'), glob(os.path.join('robots', '*'))),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -32,6 +33,7 @@ setup(
             'lane_builder = kobuki_team_b_code.lane_builder:main',
             'lap_counter = kobuki_team_b_code.lap_counter:main',
             'yolo_processing = kobuki_team_b_code.yolo_processing:main',
+            'kobuki_spawner = kobuki_team_b_code.simple_spawner:main',
         ],
     },
 )

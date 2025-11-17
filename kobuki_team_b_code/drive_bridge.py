@@ -55,10 +55,9 @@ class DriveBridge(Node):
         ]
 
         self.create_subscription(Twist, input_topic, self._forward_cmd_vel, qos)
+        outputs_str = ", ".join(output_topics)
         self.get_logger().info(
-            "DriveBridge relaying Twist commands from '%s' to %s",
-            input_topic,
-            output_topics,
+            f"DriveBridge relaying Twist commands from '{input_topic}' to [{outputs_str}]"
         )
 
         self._load_custom_adapter()
