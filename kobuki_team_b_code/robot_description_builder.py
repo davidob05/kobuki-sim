@@ -96,7 +96,7 @@ def _add_camera_links(
     ET.SubElement(
         optical_joint,
         "origin",
-        attrib={"xyz": "0 0 0", "rpy": f"{-1.5708} 0 {-1.5708}"},
+        attrib={"xyz": "0 0 0", "rpy": "0 0 0"},
     )
 
 
