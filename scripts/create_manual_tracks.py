@@ -16,6 +16,11 @@ _RGBA_BY_COLOR = {
     "orange": "1.0 0.5 0.0 1.0",
 }
 
+# Mesh ships with an internal scale of 10 (~0.5 m tall). Keep height close to
+# baseline but widen the footprint slightly.
+_CONE_SCALE_XY = 2.9
+_CONE_SCALE_Z = 1.8
+
 
 TRACK_LIBRARY = {
     1: {
@@ -105,6 +110,22 @@ TRACK_LIBRARY = {
         "spacing": 0.9,
         "track_width": 1.5,
     },
+
+    6: {
+        "name":"real_world_aproximation",
+        "points": [
+            (0.0,0.0),
+            (1.0,0.0),
+            (2.0,0.4),
+            (3.0,1.2),
+            (4.0,1.8),
+            (5.0,2.5),
+            (6.0,2.0),
+            (7,1.0)
+        ],
+        "spacing": 0.9,
+        "track_width": 1.5,
+    }
 }
 
 
@@ -112,6 +133,7 @@ def _cone_model(name: str, color: str, pose: Tuple[float, float, float]) -> str:
     rgba = _RGBA_BY_COLOR[color]
     x, y, yaw = pose
     mesh_uri = "model://construction_cone/meshes/construction_cone.dae"
+    mesh_scale = f"{_CONE_SCALE_XY:g} {_CONE_SCALE_XY:g} {_CONE_SCALE_Z:g}"
     return dedent(
         f"""
         <model name="{name}">
@@ -120,12 +142,18 @@ def _cone_model(name: str, color: str, pose: Tuple[float, float, float]) -> str:
           <link name="body">
             <collision name="collision">
               <geometry>
-                <mesh><uri>{mesh_uri}</uri></mesh>
+                <mesh>
+                  <uri>{mesh_uri}</uri>
+                  <scale>{mesh_scale}</scale>
+                </mesh>
               </geometry>
             </collision>
             <visual name="visual">
               <geometry>
-                <mesh><uri>{mesh_uri}</uri></mesh>
+                <mesh>
+                  <uri>{mesh_uri}</uri>
+                  <scale>{mesh_scale}</scale>
+                </mesh>
               </geometry>
               <material>
                 <ambient>{rgba}</ambient>
@@ -143,8 +171,8 @@ def _resample_closed_polyline(
     points: Sequence[Tuple[float, float]],
     spacing: float,
 ) -> List[Tuple[float, float]]:
-    if points[0] != points[-1]:
-        raise ValueError("Centerline must start and end at the same coordinate.")
+    #if points[0] != points[-1]:
+     #   raise ValueError("Centerline must start and end at the same coordinate.")
 
     samples: List[Tuple[float, float]] = [points[0]]
     accumulated = 0.0

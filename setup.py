@@ -34,6 +34,7 @@ setup(
             'lap_counter = kobuki_team_b_code.lap_counter:main',
             'yolo_processing = kobuki_team_b_code.yolo_processing:main',
             'kobuki_spawner = kobuki_team_b_code.simple_spawner:main',
+            'user_pipeline = kobuki_team_b_code.user_pipeline:main',
         ],
     },
 )

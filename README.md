@@ -29,17 +29,23 @@ This repository packages a ROS 2 Humble workspace that brings up Gazebo with a 
    ```
 
 ## Running the Simulator
-1. Launch Gazebo with any of the generated worlds (the example uses `track_5.world`):
+1. Quick start: from the repo root, launch Gazebo via the helper script (defaults to `track_1.world`):
+   ```bash
+   ./setup/start_sim.bash 5
+   ```
+   Replace `5` with any generated track number; omit it to use `track_1.world`.
+2. Manual launch alternative:
    ```bash
    ros2 launch kobuki_team_b_code sim_playback.launch.py \
        world:=$(pwd)/worlds/track_5.world
    ```
-   Add `ROS_LOG_DIR=$(pwd)/log/latest` in front if you want per-run logs.
+   Add `ROS_LOG_DIR=$(pwd)/log/latest` in front if you want per-run logs. Pass `use_user_code:=false` if you want to disable the user pipeline for debugging.
 - The Kobuki listens on `/cmd_vel` (mirrored to `mobile_base/commands/velocity`), so point your controller there once you bring up your perception/path-planning stack.
 
 ## Where to Plug In Custom Logic
-- Publish your controller output on `/cmd_vel` and the `drive_bridge` node will relay it to all required topics.
-- If your team uses a non-standard message type, edit `kobuki_team_b_code/custom_drive_adapter.py` to subscribe to that message, convert it into a `geometry_msgs/msg/Twist`, and call the provided `publish_twist` helper.
+- Drop your perception/plan/control code into `kobuki_team_b_code/user_code/pipeline.py` (or import helpers from that directory). The `user_pipeline` node is started automatically by `sim_playback.launch.py` and calls your `setup(node, publish_twist)` so you can create subscriptions/timers and publish `Twist` to `/cmd_vel` via the helper.
+- Prefer publishing on `/cmd_vel`; the `drive_bridge` node relays it to all required topics.
+- If your team uses a non-standard drive command elsewhere, you can still edit `kobuki_team_b_code/custom_drive_adapter.py` to map it into a `Twist`, but most teams can stick to `user_code/pipeline.py`.
 - Perception/path-planning nodes can subscribe to the simulated sensors spawned automatically by `kobuki_standalone.urdf.xacro`.
 
 ## Troubleshooting

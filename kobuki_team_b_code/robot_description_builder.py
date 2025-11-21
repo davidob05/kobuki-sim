@@ -140,7 +140,9 @@ def _add_camera_sensor(
     )
     ros = ET.SubElement(plugin, "ros")
     ET.SubElement(ros, "namespace").text = ""
+    # Map both image and image_raw to the chosen topic so downstream nodes see a single name.
     ET.SubElement(ros, "remapping").text = f"image:={image_topic}"
+    ET.SubElement(ros, "remapping").text = f"image_raw:={image_topic}"
     ET.SubElement(ros, "remapping").text = f"camera_info:={camera_info_topic}"
 
     ET.SubElement(plugin, "frame_name").text = frame_name
@@ -195,13 +197,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--offset-x", type=float, default=0.12)
     parser.add_argument("--offset-y", type=float, default=-0.06)
-    parser.add_argument("--offset-z", type=float, default=0.30)
+    parser.add_argument("--offset-z", type=float, default=0.10)
     parser.add_argument("--update-rate", type=float, default=30.0)
     parser.add_argument("--image-width", type=int, default=1920)
     parser.add_argument("--image-height", type=int, default=1080)
     parser.add_argument("--horizontal-fov", type=float, default=1.396)
-    parser.add_argument("--image-topic", default="/zed2/zed_node/left/image_rect_color")
-    parser.add_argument("--camera-info-topic", default="/zed2/zed_node/left/camera_info")
+    parser.add_argument("--image-topic", default="/zed2i_right_camera/image_raw")
+    parser.add_argument("--camera-info-topic", default="/zed2i_right_camera/camera_info")
     parser.add_argument(
         "--camera-optical-frame",
         default="zed2i_right_camera_optical_frame",

@@ -1,10 +1,8 @@
 from launch import LaunchDescription
-from launch.actions import (
-    DeclareLaunchArgument,
-    IncludeLaunchDescription,
-)
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
@@ -22,6 +20,12 @@ def generate_launch_description():
         "use_sim_time",
         default_value="true",
         description="Set to true to use Gazebo /clock in ROS nodes.",
+    )
+
+    use_user_code_arg = DeclareLaunchArgument(
+        "use_user_code",
+        default_value="true",
+        description="Set to false to skip loading kobuki_team_b_code/user_code/pipeline.py",
     )
 
     gazebo_launch = IncludeLaunchDescription(
@@ -78,13 +82,24 @@ def generate_launch_description():
         parameters=[{"output_topics": ["cmd_vel", "mobile_base/commands/velocity"]}],
     )
 
+    user_pipeline = Node(
+        condition=IfCondition(LaunchConfiguration("use_user_code")),
+        package="kobuki_team_b_code",
+        executable="user_pipeline",
+        name="user_pipeline",
+        output="screen",
+        parameters=[{"use_sim_time": LaunchConfiguration("use_sim_time")}],
+    )
+
     return LaunchDescription(
         [
             world_arg,
             use_sim_time_arg,
+            use_user_code_arg,
             gazebo_launch,
             state_publisher,
             spawn_entity,
             drive_bridge,
+            user_pipeline,
         ]
     )

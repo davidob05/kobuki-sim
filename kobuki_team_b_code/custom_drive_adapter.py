@@ -14,6 +14,11 @@ from typing import Callable
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
 
+try:
+    from ugrdv_kobuki_msgs.msg import DriveCommand
+except ImportError:  # pragma: no cover - optional dependency
+    DriveCommand = None
+
 
 class CustomDriveAdapter:
     """Wires custom drive messages into the standard Twist pipeline.
@@ -30,24 +35,25 @@ class CustomDriveAdapter:
         self._node = node
         self._publish_twist = publish_twist
 
+        if DriveCommand is None:
+            node.get_logger().error(
+                "ugrdv_kobuki_msgs not available; cannot bridge DriveCommand to Twist."
+            )
+            return
+
+        self._subscription = node.create_subscription(
+            DriveCommand,
+            "/ugrdv_kobuki/drive_command",
+            self._on_drive_command,
+            10,
+        )
         node.get_logger().info(
-            "CustomDriveAdapter loaded. Edit "
-            "kobuki_team_b_code/custom_drive_adapter.py to map your custom "
-            "drive commands into geometry_msgs/Twist."
+            "CustomDriveAdapter: relaying /ugrdv_kobuki/drive_command "
+            "linearvel/angularvel -> /cmd_vel Twist."
         )
 
-        # Example skeleton: replace with your own message type and conversion.
-        #
-        # from my_msgs.msg import FancyDriveCommand
-        # self._subscription = node.create_subscription(
-        #     FancyDriveCommand,
-        #     "fancy_drive_cmd",
-        #     self._on_custom_command,
-        #     10,
-        # )
-
-    # def _on_custom_command(self, msg: FancyDriveCommand) -> None:
-    #     twist = Twist()
-    #     twist.linear.x = msg.speed
-    #     twist.angular.z = msg.steering
-    #     self._publish_twist(twist)
+    def _on_drive_command(self, msg: DriveCommand) -> None:
+        twist = Twist()
+        twist.linear.x = msg.linearvel
+        twist.angular.z = msg.angularvel
+        self._publish_twist(twist)
