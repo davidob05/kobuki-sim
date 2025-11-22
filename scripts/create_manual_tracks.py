@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import random
 from pathlib import Path
 from textwrap import dedent
 from typing import Iterable, List, Sequence, Tuple
@@ -232,6 +233,7 @@ def _build_cones(
 def _build_world_xml(
     world_name: str,
     cones: Iterable[Tuple[str, float, float, float]],
+    furniture: Iterable[str],
 ) -> str:
     header = dedent(
         f"""\
@@ -250,8 +252,13 @@ def _build_world_xml(
     )
 
     models = "\n".join(
-        _cone_model(f"{world_name}_cone_{idx}", color, (x, y, yaw))
-        for idx, (color, x, y, yaw) in enumerate(cones)
+        [
+            *(
+                _cone_model(f"{world_name}_cone_{idx}", color, (x, y, yaw))
+                for idx, (color, x, y, yaw) in enumerate(cones)
+            ),
+            *furniture,
+        ]
     )
 
     footer = "\n  </world>\n</sdf>\n"
@@ -271,6 +278,264 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _distance_point_to_segment(
+    px: float, py: float, ax: float, ay: float, bx: float, by: float
+) -> float:
+    seg_x = bx - ax
+    seg_y = by - ay
+    seg_len_sq = seg_x * seg_x + seg_y * seg_y
+    if seg_len_sq == 0:
+        return math.hypot(px - ax, py - ay)
+    t = max(0.0, min(1.0, ((px - ax) * seg_x + (py - ay) * seg_y) / seg_len_sq))
+    proj_x = ax + t * seg_x
+    proj_y = ay + t * seg_y
+    return math.hypot(px - proj_x, py - proj_y)
+
+
+def _is_clear_of_track(
+    x: float, y: float, points: Sequence[Tuple[float, float]], track_width: float, clearance: float
+) -> bool:
+    inflated_half_width = (track_width / 2.0) + clearance
+    for start, end in zip(points, points[1:]):
+        if _distance_point_to_segment(x, y, start[0], start[1], end[0], end[1]) < inflated_half_width:
+            return False
+    return True
+
+
+def _random_positions(
+    points: Sequence[Tuple[float, float]],
+    track_width: float,
+    rng: random.Random,
+    count: int,
+    min_spacing: float,
+    clearance: float,
+    margin: float,
+) -> List[Tuple[float, float, float]]:
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    min_x, max_x = min(xs) - margin, max(xs) + margin
+    min_y, max_y = min(ys) - margin, max(ys) + margin
+
+    positions: List[Tuple[float, float, float]] = []
+    attempts = 0
+    max_attempts = 800
+    while len(positions) < count and attempts < max_attempts:
+        attempts += 1
+        candidate = (rng.uniform(min_x, max_x), rng.uniform(min_y, max_y), rng.uniform(-math.pi, math.pi))
+        cx, cy, _ = candidate
+        if not _is_clear_of_track(cx, cy, points, track_width, clearance):
+            continue
+        if any(math.hypot(cx - ox, cy - oy) < min_spacing for ox, oy, _ in positions):
+            continue
+        positions.append(candidate)
+    return positions
+
+
+def _desk_model(name: str, pose: Tuple[float, float, float]) -> str:
+    x, y, yaw = pose
+    top_size = "1.0 0.6 0.05"
+    leg_height = 0.7
+    leg_radius = 0.06
+    foot_radius = 0.18
+    foot_thickness = 0.04
+    return dedent(
+        f"""
+        <model name="{name}">
+          <static>true</static>
+          <pose>{x:.3f} {y:.3f} 0 0 0 {yaw:.3f}</pose>
+          <link name="desk">
+            <collision name="top_collision">
+              <pose>0 0 {leg_height + float(top_size.split()[2]) / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <box><size>{top_size}</size></box>
+              </geometry>
+            </collision>
+            <visual name="top_visual">
+              <pose>0 0 {leg_height + float(top_size.split()[2]) / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <box><size>{top_size}</size></box>
+              </geometry>
+              <material>
+                <ambient>0.4 0.3 0.25 1</ambient>
+                <diffuse>0.5 0.4 0.3 1</diffuse>
+              </material>
+            </visual>
+            <collision name="leg_collision">
+              <pose>0 0 {leg_height / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{leg_radius}</radius><length>{leg_height}</length></cylinder>
+              </geometry>
+            </collision>
+            <visual name="leg_visual">
+              <pose>0 0 {leg_height / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{leg_radius}</radius><length>{leg_height}</length></cylinder>
+              </geometry>
+              <material>
+                <ambient>0.25 0.25 0.25 1</ambient>
+                <diffuse>0.3 0.3 0.3 1</diffuse>
+              </material>
+            </visual>
+            <collision name="foot_collision">
+              <pose>0 0 {foot_thickness / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{foot_radius}</radius><length>{foot_thickness}</length></cylinder>
+              </geometry>
+            </collision>
+            <visual name="foot_visual">
+              <pose>0 0 {foot_thickness / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{foot_radius}</radius><length>{foot_thickness}</length></cylinder>
+              </geometry>
+              <material>
+                <ambient>0.35 0.35 0.35 1</ambient>
+                <diffuse>0.4 0.4 0.4 1</diffuse>
+              </material>
+            </visual>
+          </link>
+        </model>
+        """
+    ).strip()
+
+
+def _chair_model(name: str, pose: Tuple[float, float, float]) -> str:
+    x, y, yaw = pose
+    seat_size = "0.5 0.5 0.08"
+    back_size = "0.5 0.05 0.4"
+    column_height = 0.45
+    column_radius = 0.04
+    base_radius = 0.2
+    base_thickness = 0.05
+    wheel_radius = 0.03
+    wheel_offset = 0.02
+    wheel_snippets = []
+    for i, angle in enumerate([0, math.pi * 0.4, math.pi * 0.8, math.pi * 1.2, math.pi * 1.6]):
+        wx = (base_radius - wheel_radius) * math.cos(angle)
+        wy = (base_radius - wheel_radius) * math.sin(angle)
+        wheel_snippets.append(
+            f"""
+            <collision name="wheel_collision_{i}">
+              <pose>{wx:.3f} {wy:.3f} {wheel_radius + wheel_offset:.3f} 0 0 0</pose>
+              <geometry>
+                <sphere><radius>{wheel_radius}</radius></sphere>
+              </geometry>
+            </collision>
+            <visual name="wheel_visual_{i}">
+              <pose>{wx:.3f} {wy:.3f} {wheel_radius + wheel_offset:.3f} 0 0 0</pose>
+              <geometry>
+                <sphere><radius>{wheel_radius}</radius></sphere>
+              </geometry>
+              <material>
+                <ambient>0.1 0.1 0.1 1</ambient>
+                <diffuse>0.12 0.12 0.12 1</diffuse>
+              </material>
+            </visual>
+            """
+        )
+
+    return dedent(
+        f"""
+        <model name="{name}">
+          <static>true</static>
+          <pose>{x:.3f} {y:.3f} 0 0 0 {yaw:.3f}</pose>
+          <link name="chair">
+            <collision name="column_collision">
+              <pose>0 0 {column_height / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{column_radius}</radius><length>{column_height}</length></cylinder>
+              </geometry>
+            </collision>
+            <visual name="column_visual">
+              <pose>0 0 {column_height / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{column_radius}</radius><length>{column_height}</length></cylinder>
+              </geometry>
+              <material>
+                <ambient>0.25 0.25 0.3 1</ambient>
+                <diffuse>0.3 0.3 0.35 1</diffuse>
+              </material>
+            </visual>
+            <collision name="base_collision">
+              <pose>0 0 {base_thickness / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{base_radius}</radius><length>{base_thickness}</length></cylinder>
+              </geometry>
+            </collision>
+            <visual name="base_visual">
+              <pose>0 0 {base_thickness / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <cylinder><radius>{base_radius}</radius><length>{base_thickness}</length></cylinder>
+              </geometry>
+              <material>
+                <ambient>0.15 0.15 0.18 1</ambient>
+                <diffuse>0.2 0.2 0.25 1</diffuse>
+              </material>
+            </visual>
+            <collision name="seat_collision">
+              <pose>0 0 {column_height + float(seat_size.split()[2]) / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <box><size>{seat_size}</size></box>
+              </geometry>
+            </collision>
+            <visual name="seat_visual">
+              <pose>0 0 {column_height + float(seat_size.split()[2]) / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <box><size>{seat_size}</size></box>
+              </geometry>
+              <material>
+                <ambient>0.2 0.2 0.25 1</ambient>
+                <diffuse>0.25 0.25 0.3 1</diffuse>
+              </material>
+            </visual>
+            <collision name="back_collision">
+              <pose>0 -0.225 {column_height + float(seat_size.split()[2]) + float(back_size.split()[2]) / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <box><size>{back_size}</size></box>
+              </geometry>
+            </collision>
+            <visual name="back_visual">
+              <pose>0 -0.225 {column_height + float(seat_size.split()[2]) + float(back_size.split()[2]) / 2:.3f} 0 0 0</pose>
+              <geometry>
+                <box><size>{back_size}</size></box>
+              </geometry>
+              <material>
+                <ambient>0.2 0.2 0.25 1</ambient>
+                <diffuse>0.25 0.25 0.3 1</diffuse>
+              </material>
+            </visual>
+            {"".join(wheel_snippets)}
+          </link>
+        </model>
+        """
+    ).strip()
+
+
+def _build_furniture(world_name: str, points: Sequence[Tuple[float, float]], track_width: float) -> List[str]:
+    rng = random.Random()
+    furniture: List[str] = []
+    occupied: List[Tuple[float, float, float]] = []
+
+    desks = _random_positions(points, track_width, rng, count=6, min_spacing=1.0, clearance=1.0, margin=3.0)
+    occupied.extend(desks)
+    furniture.extend(
+        _desk_model(f"{world_name}_desk_{idx}", pose) for idx, pose in enumerate(desks)
+    )
+
+    chairs = _random_positions(
+        points, track_width, rng, count=10, min_spacing=0.8, clearance=0.9, margin=3.0
+    )
+    # avoid overlapping with desks
+    chairs = [
+        pose
+        for pose in chairs
+        if all(math.hypot(pose[0] - ox, pose[1] - oy) >= 0.8 for ox, oy, _ in occupied)
+    ]
+    furniture.extend(
+        _chair_model(f"{world_name}_chair_{idx}", pose) for idx, pose in enumerate(chairs)
+    )
+    return furniture
+
+
 def main() -> None:
     args = parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -278,7 +543,8 @@ def main() -> None:
     for track_id, spec in TRACK_LIBRARY.items():
         cones = _build_cones(spec["points"], spec["spacing"], spec["track_width"])
         world_name = spec["name"]
-        sdf = _build_world_xml(world_name, cones)
+        furniture = _build_furniture(world_name, spec["points"], spec["track_width"])
+        sdf = _build_world_xml(world_name, cones, furniture)
         output_path = args.output_dir / f"track_{track_id}.world"
         output_path.write_text(sdf)
         print(
