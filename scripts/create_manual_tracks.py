@@ -172,8 +172,6 @@ def _resample_closed_polyline(
     points: Sequence[Tuple[float, float]],
     spacing: float,
 ) -> List[Tuple[float, float]]:
-    #if points[0] != points[-1]:
-     #   raise ValueError("Centerline must start and end at the same coordinate.")
 
     samples: List[Tuple[float, float]] = [points[0]]
     accumulated = 0.0
